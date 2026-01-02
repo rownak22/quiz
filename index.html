@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <title>মিশন ২০/৩০ - আলটিমেট চ্যালেঞ্জ</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #020617; color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .card { background: #111827; padding: 25px; border-radius: 20px; width: 90%; max-width: 450px; text-align: center; border: 2px solid #1e293b; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .timer-bg { width: 100%; background: #334155; height: 10px; border-radius: 5px; margin: 15px 0; overflow: hidden; }
+        #timer-bar { background: #38bdf8; height: 100%; width: 100%; transition: 15s linear; }
+        .header { display: flex; justify-content: space-between; color: #38bdf8; font-weight: bold; margin-bottom: 10px; font-size: 14px; }
+        .q-text { font-size: 19px; margin-bottom: 20px; min-height: 60px; line-height: 1.5; color: #f1f5f9; }
+        .opt { display: block; width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #374151; border-radius: 10px; cursor: pointer; background: #1f2937; color: white; font-size: 16px; text-align: left; transition: 0.2s; }
+        .opt:hover:not(:disabled) { background: #334155; border-color: #38bdf8; }
+        #next-btn { margin-top: 15px; background: #38bdf8; color: #020617; border: none; padding: 14px; border-radius: 10px; cursor: pointer; display: none; width: 100%; font-weight: bold; }
+        #msg { margin-top: 10px; padding: 10px; border-radius: 8px; display: none; font-weight: bold; font-size: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="card" id="box">
+    <div class="header">
+        <div>প্রশ্ন: <span id="q-num">1</span>/৩০</div>
+        <div>সঠিক: <span id="score">0</span>/২০</div>
+    </div>
+    <div class="timer-bg"><div id="timer-bar"></div></div>
+    <div id="ques" class="q-text">লোড হচ্ছে...</div>
+    <div id="opts"></div>
+    <div id="msg"></div>
+    <button id="next-btn" onclick="next()">পরবর্তী প্রশ্ন</button>
+</div>
+
+<script>
+    // ৩০টি প্রো-লেভেল হার্ড প্রশ্ন
+    const bank = [
+        { q: "১. রক্ত তঞ্চনে (জমাট বাঁধতে) কোন ভিটামিন সাহায্য করে?", o: ["ভিটামিন এ", "ভিটামিন ডি", "ভিটামিন কে", "ভিটামিন ই"], a: 2 },
+        { q: "২. 'লাইন অব কন্ট্রোল' কোন দুটি দেশের সীমানা?", o: ["ভারত-চীন", "ভারত-পাকিস্তান", "চীন-রাশিয়া", "উত্তর-দক্ষিণ কোরিয়া"], a: 1 },
+        { q: "৩. সাবানের রাসায়নিক নাম কী?", o: ["সোডিয়াম স্টিয়ারেট", "সোডিয়াম নাইট্রেট", "পটাশিয়াম সালফেট", "সোডিয়াম কার্বনেট"], a: 0 },
+        { q: "৪. সুয়েজ খাল কোন দুটি সাগরকে যুক্ত করেছে?", o: ["লাল ও ভূমধ্যসাগর", "লাল ও আরব সাগর", "ভূমধ্য ও কাস্পিয়ান", "পারস্য ও লোহিত"], a: 0 },
+        { q: "৫. শুষ্ক বরফ আসলে কী?", o: ["জমাট জল", "কঠিন কার্বন ডাই অক্সাইড", "তরল নাইট্রোজেন", "কঠিন মিথেন"], a: 1 },
+        { q: "৬. পর্যায় সারণির প্রথম মৌল কোনটি?", o: ["হিলিয়াম", "লিথিয়াম", "হাইড্রোজেন", "অক্সিজেন"], a: 2 },
+        { q: "৭. গ্যালভানাইজিং এ লোহার ওপর কিসের প্রলেপ দেওয়া হয়?", o: ["তামা", "দস্তা (Zinc)", "টিন", "নিকেল"], a: 1 },
+        { q: "৮. বিশ্বের গভীরতম হ্রদ কোনটি?", o: ["কাস্পিয়ান সাগর", "বৈকাল হ্রদ", "ভিক্টোরিয়া হ্রদ", "সুপিরিয়র হ্রদ"], a: 1 },
+        { q: "৯. রক্তের লোহিত কণিকার গড় আয়ু কত দিন?", o: ["৮০ দিন", "১০০ দিন", "১২০ দিন", "১৫০ দিন"], a: 2 },
+        { q: "১০. 'অ্যামনেস্টি ইন্টারন্যাশনাল' এর সদর দপ্তর কোথায়?", o: ["নিউ ইয়র্ক", "জেনেভা", "লন্ডন", "প্যারিস"], a: 2 },
+        { q: "১১. কার্বনের কোন রূপভেদটি বিদ্যুতের সুপরিবাহী?", o: ["হীরা", "গ্রাফাইট", "কয়লা", "ফুলারিন"], a: 1 },
+        { q: "১২. কত সালে ইউরোপীয় ইউনিয়ন (EU) প্রতিষ্ঠিত হয়?", o: ["১৯৯১", "১৯৯৩", "১৯৯৫", "২০০০"], a: 1 },
+        { q: "১৩. কোন ভিটামিন রান্নার সময় নষ্ট হয়ে যায়?", o: ["ভিটামিন এ", "ভিটামিন সি", "ভিটামিন ডি", "ভিটামিন কে"], a: 1 },
+        { q: "১৪. প্রথম ফুটবল বিশ্বকাপ জয়ী দেশ কোনটি?", o: ["ব্রাজিল", "আর্জেন্টিনা", "ইতালি", "উরুগুয়ে"], a: 3 },
+        { q: "১৫. সূর্যের মধ্যে শক্তি তৈরির প্রক্রিয়া কোনটি?", o: ["ফিশন", "ফিউশন", "तेজস্ক্রিয়তা", "দহন"], a: 1 },
+        { q: "১৬. কত ডেসিবলের ওপর শব্দ শুনলে মানুষ বধির হতে পারে?", o: ["৮০", "৯০", "১০৫", "১২০"], a: 2 },
+        { q: "১৭. 'ওয়াটার লু' যুদ্ধ কত সালে হয়েছিল?", o: ["১৮১২", "১৮১৫", "১৭৯৯", "১৮২১"], a: 1 },
+        { q: "১৮. ইউরিয়া সারে নাইট্রোজেনের পরিমাণ কত?", o: ["৪০%", "৪৬%", "৫২%", "৬০%"], a: 1 },
+        { q: "১৯. বায়ুমণ্ডলের কোন স্তরে ওজোন স্তর থাকে?", o: ["ট্রপোস্ফিয়ার", "স্ট্রাটোস্ফিয়ার", "মেসোস্ফিয়ার", "আয়নোস্ফিয়ার"], a: 1 },
+        { q: "২০. পৃথিবীর ক্ষুদ্রতম রাষ্ট্র ভ্যাটিকান সিটির আয়তন কত?", o: ["০.৪৪ বর্গকিমি", "১.৪৪ বর্গকিমি", "২.৪৪ বর্গকিমি", "০.১০ বর্গকিমি"], a: 0 },
+        { q: "২১. জাপানের পার্লামেন্টের নাম কী?", o: ["সিনেট", "ডায়েট", "কংগ্রেস", "মজলিস"], a: 1 },
+        { q: "২২. সোয়াচ অব নো গ্রাউন্ড কোথায় অবস্থিত?", o: ["বঙ্গোপসাগর", "যমুনা", "মেঘনা", "সিলেট"], a: 0 },
+        { q: "২৩. ইন্টারপোল এর সদর দপ্তর কোথায়?", o: ["লিয়ন", "প্যারিস", "জেনেভা", "লন্ডন"], a: 0 },
+        { q: "২৪. ভিটামিন সি এর রাসায়নিক নাম কী?", o: ["রেটিনল", "অ্যাসকরবিক অ্যাসিড", "ক্যালসিফেরল", "থায়ামিন"], a: 1 },
+        { q: "২৫. মাছ কিসের সাহায্যে শ্বাসকার্য চালায়?", o: ["নাক", "ফুসফুস", "ফুলকা", "ত্বক"], a: 2 },
+        { q: "২৬. সিএনজি (CNG) এর প্রধান উপাদান কী?", o: ["মিথেন", "ইথেন", "প্রোপেন", "বিউটেন"], a: 0 },
+        { q: "২৭. আধুনিক অলিম্পিকের জনক কে?", o: ["পিয়েরে দ্য কুবার্তা", "অ্যারিস্টটল", "সক্রেটিস", "প্লাটো"], a: 0 },
+        { q: "২৮. এশিয়ার নোবেল বলা হয় কোন পুরস্কারকে?", o: ["অস্কার", "বুকার", "রামোন ম্যাগসেসে", "পুলিৎজার"], a: 2 },
+        { q: "২৯. শব্দের গতি কোন মাধ্যমে সবচেয়ে বেশি?", o: ["বায়ু", "পানি", "কঠিন", "শূন্যতা"], a: 2 },
+        { q: "৩০. পানির সর্বোচ্চ ঘনত্ব কত ডিগ্রি তাপমাত্রায়?", o: ["০°C", "৪°C", "১০°C", "১০০°C"], a: 1 }
+    ];
+
+    let idx = 0, score = 0, timer;
+
+    function load() {
+        if (idx >= 30) return end();
+        clearTimeout(timer);
+        document.getElementById('q-num').innerText = idx + 1;
+        const bar = document.getElementById('timer-bar');
+        bar.style.transition = 'none'; bar.style.width = '100%';
+        setTimeout(() => { bar.style.transition = '15s linear'; bar.style.width = '0%'; }, 50);
+
+        const q = bank[idx];
+        document.getElementById('ques').innerText = q.q;
+        document.getElementById('msg').style.display = "none";
+        document.getElementById('next-btn').style.display = "none";
+        const opDiv = document.getElementById('opts');
+        opDiv.innerHTML = "";
+        q.o.forEach((o, i) => {
+            const b = document.createElement('button');
+            b.className = 'opt'; b.innerText = o;
+            b.onclick = () => check(i);
+            opDiv.appendChild(b);
+        });
+        timer = setTimeout(() => check(-1), 15000);
+    }
+
+    function check(i) {
+        clearTimeout(timer);
+        document.querySelectorAll('.opt').forEach(b => b.disabled = true);
+        const m = document.getElementById('msg');
+        m.style.display = "block";
+        if (i === bank[idx].a) {
+            score++; m.innerText = "সঠিক! মাশাআল্লাহ।"; m.style.color = "#4ade80";
+            document.getElementById('score').innerText = score;
+        } else {
+            m.innerText = i === -1 ? "সময় শেষ!" : "ভুল! সঠিক: " + bank[idx].o[bank[idx].a];
+            m.style.color = "#f87171";
+        }
+        document.getElementById('next-btn').style.display = "block";
+    }
+
+    function next() { idx++; load(); }
+
+    function end() {
+        const win = score >= 20;
+        document.getElementById('box').innerHTML = `
+            <h2 style="color:${win ? '#4ade80' : '#fbbf24'}">${win ? 'আলহামদুলিল্লাহ, মিশন সফল!' : 'আবার ট্রাই করো ভালো কিছু হবে ইনশাআল্লাহ'}</h2>
+            <p style="font-size: 18px;">আপনার স্কোর: ${score} / ৩০</p>
+            <p style="color:#9ca3af; font-size:14px;">টার্গেট ছিল ২০টি সঠিক উত্তর।</p>
+            <button onclick="location.reload()" style="padding:15px; width:100%; cursor:pointer; background:#38bdf8; border:none; border-radius:10px; font-weight:bold; color:black; margin-top:20px;">আবার খেলুন</button>
+        `;
+    }
+    load();
+</script>
+</body>
+</html>
